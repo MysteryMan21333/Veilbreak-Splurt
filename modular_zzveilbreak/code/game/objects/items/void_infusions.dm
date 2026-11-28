@@ -922,7 +922,7 @@
 	var/obj/item/ammo_casing/energy/current_shot = ammo_type[ clamp(select, 1, ammo_type.len) ]
 	if(!istype(current_shot) || current_shot.e_cost <= 0)
 		return
-	var/refund_ratio = (void_target.stat == DEAD) ? 1.0 : 0.35
+	var/refund_ratio = (void_target.stat == DEAD) ? 0.6 : 0.05
 	cell.give(round(current_shot.e_cost * refund_ratio))
 	if(!chambered)
 		recharge_newshot(TRUE)
