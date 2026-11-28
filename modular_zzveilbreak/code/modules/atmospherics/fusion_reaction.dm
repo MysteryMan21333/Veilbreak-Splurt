@@ -1,4 +1,6 @@
+#ifndef SET_REACTION_RESULTS
 #define SET_REACTION_RESULTS(amount) air.reaction_results[type] = amount
+#endif
 
 /// Fusion (and plasmafire handoff) begins at this temperature when healium is present as a catalyst.
 #define FUSION_MINIMUM_TEMPERATURE 80000
@@ -19,7 +21,7 @@
 /datum/gas_reaction/fusion
 	name = "Fusion"
 	id = "fusion"
-	desc = "" // Shown in the atmos handbook on chamber monitors — fill in a short overview.
+	desc = "High-temperature fusion of plasma and oxygen, catalyzed by healium. At extreme temperatures, matter deconfines into quark-gluon plasma."
 	/// Runs before PRIORITY_FIRE so plasmafire can see reaction_results when fusion actually reacted.
 	priority_group = PRIORITY_POST_FORMATION
 	expands_hotspot = TRUE
@@ -27,13 +29,13 @@
 /datum/gas_reaction/fusion/init_factors()
 	factor = list(
 		/datum/gas/plasma = "Fuel for the fusion reaction. As the temperature increases, the fuel burn rate increases.",
-		/datum/gas/oxygen = "Oxygen is consumed at a rate that scales with the difference between the temperature and [FUSION_MINIMUM_TEMPERATURE]K, with maximum scaling at [FUSION_MAXIMUM_TEMPERATURE]K.",
-		/datum/gas/healium = "Healium is a catalyst for the fusion reaction. It does not burn, but it does help the reaction to start.",
-		/datum/gas/carbon_dioxide = "Carbon dioxide is a product of the fusion reaction. It is not consumed, but it is produced.",
-		/datum/gas/quark_matter = "Quark matter is a product of the fusion reaction. It is not consumed, but it is produced.",
-		"Temperature" = "Minimum temperature of [FUSION_MINIMUM_TEMPERATURE] kelvin to occur. Higher temperature up to [FUSION_MAXIMUM_TEMPERATURE]K increases the fuel burn rate.",
-		"Energy" = "[FIRE_PLASMA_ENERGY_RELEASED] joules of energy is released per mole of plasma consumed.",
-		"Radiation" = "This reaction emits radiation proportional to the amount of energy released.",
+		/datum/gas/oxygen = "Oxidizer consumed 1:1 with plasma during fusion.",
+		/datum/gas/healium = "Catalyst for the fusion reaction. Lowers the ignition threshold from [FUSION_UNCATALYZED_MIN_TEMPERATURE]K to [FUSION_MINIMUM_TEMPERATURE]K without being consumed.",
+		/datum/gas/carbon_dioxide = "Produced by plasma-oxygen fusion prior to quark deconfinement.",
+		/datum/gas/quark_matter = "At [FUSION_QUARK_MATTER_THRESHOLD]K or above, all gases in the mixture deconfine into quark-gluon plasma.",
+		"Temperature" = "Requires [FUSION_MINIMUM_TEMPERATURE]K with healium ([FUSION_UNCATALYZED_MIN_TEMPERATURE]K uncatalyzed). Higher temperatures scale reaction level up to [FUSION_QUARK_MATTER_THRESHOLD]K.",
+		"Energy" = "Releases 2x to 11x [FIRE_PLASMA_ENERGY_RELEASED] joules per mole of plasma fused depending on reaction level.",
+		"Radiation" = "Emits radiation pulses and nuclear particles scaling with reaction level.",
 	)
 
 /datum/gas_reaction/fusion/init_reqs()
@@ -44,6 +46,7 @@
 	)
 
 /datum/gas_reaction/fusion/react(datum/gas_mixture/air, datum/holder)
+	. = NO_REACTION
 	var/temperature = air.temperature
 	if(!fusion_mixture_ready(air, temperature))
 		return NO_REACTION
@@ -73,6 +76,7 @@
 	if(temperature >= FUSION_QUARK_MATTER_THRESHOLD)
 		var/total_moles = air.total_moles()
 		air.moles.Cut()
+		air.moles_archive.Cut()
 		air.assert_gas(/datum/gas/quark_matter)
 		air.moles[/datum/gas/quark_matter] = total_moles
 		SET_REACTION_RESULTS(total_moles)
@@ -83,7 +87,7 @@
 				rad_source.fire_nuclear_particle()
 		. |= REACTING | VOLATILE_REACTION
 	else
-		// Heat-based reaction levels: level 1 at 100k K, scaling up to level 10 at 127k K
+		// Heat-based reaction levels: level 1 at 80k K, scaling up to level 10 at 755k K
 		var/reaction_level = clamp(floor((temperature - FUSION_MINIMUM_TEMPERATURE) / FUSION_LEVEL_TEMP_STEP) + 1, 1, 10)
 
 		// Fuel burn rate increases with level - level 10 burns ~3.25x faster than level 1
@@ -97,10 +101,10 @@
 			air.assert_gas(/datum/gas/carbon_dioxide)
 			air.moles[/datum/gas/carbon_dioxide] += burned_fuel
 
-			// Heat released replaces plasma burn and scales with level - level 1 = same as plasma, level 10 = 10x
+			// Heat released replaces plasma burn and scales with level - level 1 = 2x plasma, level 10 = 11x
 			energy_released = burned_fuel * FIRE_PLASMA_ENERGY_RELEASED * (reaction_level + 1)
 			SET_REACTION_RESULTS(burned_fuel)
-			. |= REACTING
+			. |= REACTING | VOLATILE_REACTION
 
 			// Radiation and nuclear particles scale with level
 			if(rad_source)
@@ -116,17 +120,20 @@
 	if(. & REACTING)
 		var/new_heat_capacity = air.heat_capacity()
 		if(new_heat_capacity > MINIMUM_HEAT_CAPACITY)
-			air.temperature = (temperature * old_heat_capacity + energy_released) / new_heat_capacity
+			air.temperature = max((temperature * old_heat_capacity + energy_released) / new_heat_capacity, TCMB)
 
 	if(istype(location))
 		var/final_temp = air.temperature
 		if(final_temp > FIRE_MINIMUM_TEMPERATURE_TO_EXIST)
-			location.hotspot_expose(final_temp, CELL_VOLUME)
+			location.hotspot_expose(final_temp, CELL_VOLUME, TRUE)
+			location.active_hotspot?.update_color()
 
 	return .
 
-// Plasmafire suppressed when fusion is ready or actually reacted this tick.
+// Plasmafire only suppressed when fusion actually reacted this tick (avoids stalling in a dead zone if temp changed mid-tick).
 /datum/gas_reaction/plasmafire/react(datum/gas_mixture/air, datum/holder)
-	if(air.reaction_results[/datum/gas_reaction/fusion] || fusion_mixture_ready(air, air.temperature))
+	if(air.reaction_results[/datum/gas_reaction/fusion])
 		return NO_REACTION
 	return ..()
+
+#undef SET_REACTION_RESULTS
