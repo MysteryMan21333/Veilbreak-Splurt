@@ -36,6 +36,10 @@
 
 	var/static/list/connections = list(COMSIG_ATOM_ENTERED = PROC_REF(check_new_listener))
 	AddComponent(/datum/component/connect_range, parent_atom, connections, max(x_cutoff, z_cutoff))
+	if(parent_atom)
+		RegisterSignal(parent_atom, COMSIG_MOVABLE_MOVED, PROC_REF(on_parent_moved))
+		RegisterSignal(parent_atom, COMSIG_ENTER_AREA, PROC_REF(on_parent_enter_area))
+		RegisterSignal(parent_atom, COMSIG_QDELETING, PROC_REF(on_parent_deleted))
 
 	ui = new /datum/online_jukebox_ui(src)
 	GLOB.online_jukeboxes += src
@@ -46,11 +50,28 @@
 /datum/online_jukebox/Destroy()
 	GLOB.online_jukeboxes -= src
 	stop_music()
+	if(parent_atom)
+		UnregisterSignal(parent_atom, list(COMSIG_MOVABLE_MOVED, COMSIG_ENTER_AREA, COMSIG_QDELETING))
 	if(online_channel)
 		free_jukebox_channel(online_channel)
 	QDEL_NULL(ui)
 	parent_atom = null
 	return ..()
+
+/datum/online_jukebox/proc/on_parent_moved(datum/source)
+	SIGNAL_HANDLER
+	if(active_song_sound)
+		update_all()
+
+/datum/online_jukebox/proc/on_parent_enter_area(datum/source, area/entered_area)
+	SIGNAL_HANDLER
+	if(active_song_sound)
+		active_song_sound.environment = entered_area?.sound_environment || SOUND_ENVIRONMENT_NONE
+		update_all()
+
+/datum/online_jukebox/proc/on_parent_deleted(datum/source)
+	SIGNAL_HANDLER
+	qdel(src)
 
 /datum/online_jukebox/proc/check_new_listener(datum/source, atom/movable/entered)
 	SIGNAL_HANDLER
@@ -65,9 +86,6 @@
 	if(ui && (world.time >= last_ui_update + ui_update_cooldown))
 		ui.update_ui()
 		last_ui_update = world.time
-
-	if(active_song_sound)
-		update_all()
 
 	if(world.time - track_start_time >= online_track_duration)
 		if(!sound_loops)
@@ -315,11 +333,12 @@
 	sending.z = 0
 	sending.volume = volume * (pref_volume / 100)
 
-	if(track_start_time)
+	var/is_updating = (listeners[listener] & SOUND_UPDATE)
+	if(!is_updating && track_start_time)
 		var/elapsed_ticks = world.time - track_start_time
 		if(elapsed_ticks > 0)
 			sending.offset = elapsed_ticks / 10
 
-	sending.status = active_song_sound.status | (listeners[listener] & SOUND_UPDATE)
+	sending.status = active_song_sound.status | is_updating
 
 	SEND_SOUND(listener, sending)

@@ -36,7 +36,7 @@ GLOBAL_LIST_EMPTY(jukebox_available_channels)
 		return local_path
 	var/shared_path = "/srv/tgstation_instances/livenew/Configuration/GameStaticFiles/config/jukebox_music"
 	if(fexists(shared_path))
-		shared_path = shared_path
+		jukebox_dir_cache = shared_path
 		return shared_path
 	jukebox_dir_cache = "config/jukebox_music"
 	return jukebox_dir_cache
@@ -116,12 +116,11 @@ GLOBAL_LIST_EMPTY(jukebox_available_channels)
 	return a["last_played"] - b["last_played"]
 
 /proc/validate_jukebox_url(url)
-	if(!url || !findtext(url, "http"))
+	if(!url || !istext(url))
 		return list("valid" = FALSE, "error" = "Invalid URL")
-	var/static/list/supported_domains = list("soundcloud.com", "bandcamp.com")
-	for(var/domain in supported_domains)
-		if(findtext(url, domain))
-			return list("valid" = TRUE)
+	var/static/regex/valid_jukebox_url_regex = regex(@"^https?://([a-zA-Z0-9-]+\.)*(soundcloud|bandcamp)\.com(/|$)", "i")
+	if(valid_jukebox_url_regex.Find(url))
+		return list("valid" = TRUE)
 	return list("valid" = FALSE, "error" = "Unsupported platform. Supported: SoundCloud, Bandcamp")
 
 /proc/get_library_tracks_ui_data()

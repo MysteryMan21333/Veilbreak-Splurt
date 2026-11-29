@@ -37,6 +37,7 @@ GLOBAL_LIST_INIT(powers_species_restrictions, generate_powers_species_restrictio
 			continue
 		var/datum/power/power_instance = new power_type
 		if(!length(power_instance.required_powers))
+			qdel(power_instance)
 			continue
 		for(var/datum/power/required_power_type as anything in power_instance.required_powers)
 			LAZYADDASSOCLIST(requirements_list, power_type, required_power_type)
@@ -55,6 +56,7 @@ GLOBAL_LIST_INIT(powers_species_restrictions, generate_powers_species_restrictio
 			continue
 		var/datum/power/power_instance = new power_type
 		if(!length(power_instance.required_powers))
+			qdel(power_instance)
 			continue
 		for(var/datum/power/required_power_type as anything in power_instance.required_powers)
 			LAZYADDASSOCLIST(inverse_requirements_list, required_power_type, power_type)
@@ -176,6 +178,9 @@ PROCESSING_SUBSYSTEM_DEF(powers)
 	// Track distinct roots we accept.
 	var/list/root_by_path = list()
 
+	// Track accepted power typepaths for blacklist checks.
+	var/list/selected_types = list()
+
 	for(var/power_name in powers_to_check)
 		var/datum/power/power_type = all_powers[power_name]
 		if(!ispath(power_type))
@@ -211,7 +216,7 @@ PROCESSING_SUBSYSTEM_DEF(powers)
 			if(!(power_type in blacklist))
 				continue
 			for(var/other_power in blacklist)
-				if(other_power in intermediary_powers)
+				if(other_power != power_type && selected_types[other_power])
 					blacklisted = TRUE
 					break
 			if(blacklisted)
@@ -221,11 +226,6 @@ PROCESSING_SUBSYSTEM_DEF(powers)
 
 		// Succes = add power
 		intermediary_powers += power_name
-
-	// Build a set of selected power types.
-	var/list/selected_types = list()
-	for(var/power_name in intermediary_powers)
-		var/datum/power/power_type = all_powers[power_name]
 		selected_types[power_type] = TRUE
 
 	// If ANY selected power is missing ANY requirement, nuke the entire list.

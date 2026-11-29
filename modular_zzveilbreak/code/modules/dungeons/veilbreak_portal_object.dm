@@ -108,6 +108,8 @@
 	return
 
 /obj/machinery/portal/Destroy()
+	if(GLOB.station_veilbreak_portal == src)
+		GLOB.station_veilbreak_portal = null
 	if(linked_console)
 		linked_console.linked_portal = null
 		linked_console = null
@@ -171,9 +173,17 @@
 	pixel_y = -32
 	var/obj/machinery/portal/parent_portal
 
-/obj/effect/portal_bumper/Initialize(loc, obj/machinery/portal/P)
+/obj/effect/portal_bumper/Initialize(mapload, obj/machinery/portal/P)
 	. = ..()
 	parent_portal = P
+	var/static/list/loc_connections = list(
+		COMSIG_ATOM_ENTERED = PROC_REF(on_entered),
+	)
+	AddElement(/datum/element/connect_loc, loc_connections)
+
+/obj/effect/portal_bumper/Destroy()
+	parent_portal = null
+	return ..()
 
 /obj/effect/portal_bumper/CanAllowThrough(atom/movable/mover, border_dir)
 	if(isitem(mover))
@@ -188,8 +198,10 @@
 	if(parent_portal && parent_portal.transport_active)
 		parent_portal.transfer(AM)
 
-/obj/effect/portal_bumper/Crossed(atom/movable/AM)
-	. = ..()
+/obj/effect/portal_bumper/proc/on_entered(datum/source, atom/movable/AM)
+	SIGNAL_HANDLER
+	if(AM == src || AM == parent_portal)
+		return
 	if(parent_portal && parent_portal.transport_active)
 		parent_portal.transfer(AM)
 

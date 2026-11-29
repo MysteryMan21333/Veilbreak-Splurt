@@ -63,7 +63,12 @@
 
 	if(metadata && metadata["key_positions"] && metadata["key_positions"]["gateway"])
 		var/list/gateway = metadata["key_positions"]["gateway"]
-		gateway_location = list("x" = gateway["x"], "y" = gateway["y"])
+		gateway_location = list(
+			"x" = gateway["x"],
+			"y" = gateway["y"],
+			"local_x" = gateway["x"],
+			"local_y" = gateway["y"],
+		)
 	else
 		gateway_location = null
 
@@ -205,9 +210,15 @@
 	else
 		log_world("Veilbreak Debug: verification FAILED - no turf at (1,1,[dungeon_z_level])")
 
-	addtimer(CALLBACK(src, .proc/finalize_dungeon_generation, metadata), 1 SECONDS)
+	addtimer(CALLBACK(src, PROC_REF(finalize_dungeon_generation), metadata), 1 SECONDS)
 
 /datum/portal_destination/veilbreak/proc/find_and_update_gateway_location()
+	if(gateway_location && isnum(gateway_location["world_x"]) && isnum(gateway_location["world_y"]))
+		var/turf/expected_turf = locate(gateway_location["world_x"], gateway_location["world_y"], dungeon_z_level)
+		if(expected_turf)
+			for(var/obj/machinery/portal/dungeon_portal in expected_turf)
+				if(!QDELETED(dungeon_portal) && dungeon_portal.is_dungeon_portal)
+					return
 	for(var/turf/T in Z_TURFS(dungeon_z_level))
 		for(var/obj/machinery/portal/dungeon_portal in T)
 			if(!QDELETED(dungeon_portal) && dungeon_portal.is_dungeon_portal)
@@ -227,7 +238,7 @@
 	generating = TRUE
 	log_world("Veilbreak: Starting staggered initialization for Z [dungeon_z_level]")
 
-	addtimer(CALLBACK(src, .proc/find_and_update_gateway_location), 1)
+	addtimer(CALLBACK(src, PROC_REF(find_and_update_gateway_location)), 1)
 
 	veilbreak_initialize_zlevel(dungeon_z_level, metadata, 1)
 

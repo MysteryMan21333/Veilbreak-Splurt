@@ -7,12 +7,19 @@
 	return A.layer - B.layer
 
 /mob/living/carbon/human
-	// list of applied tattoo datums
-	var/list/custom_body_tattoos = list()
+	// Lazy list of applied tattoo datums
+	var/list/custom_body_tattoos
 	// Track whether we've registered the limb-removal signal to avoid duplicates
 	var/tattoos_signal_registered = FALSE
-	// per-zone UI storage (string -> datum/custom_tattoo_ui_data)
-	var/list/tattoo_ui_data = list()
+	// Lazy per-zone UI storage (string -> datum/custom_tattoo_ui_data)
+	var/list/tattoo_ui_data
+
+/mob/living/carbon/human/Destroy()
+	if(custom_body_tattoos)
+		QDEL_LIST(custom_body_tattoos)
+	if(tattoo_ui_data)
+		QDEL_LIST_ASSOC_VAL(tattoo_ui_data)
+	return ..()
 
 // Add a tattoo datum to the mob. Returns TRUE on success.
 /mob/living/carbon/human/proc/add_custom_tattoo(datum/custom_tattoo/new_tattoo)

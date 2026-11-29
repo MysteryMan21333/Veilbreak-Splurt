@@ -38,11 +38,12 @@
 /obj/machinery/power/entropic_converter/process()
 	if(machine_stat & (NOPOWER|BROKEN))
 		return
-	if(!panel_open && !is_dominant_entropic_converter_on_z())
+	if(!anchored || panel_open || !powernet)
+		return
+	if(!is_dominant_entropic_converter_on_z())
 		return
 
 	add_avail(power_to_energy(power_output))
-	update_appearance()
 
 /obj/item/circuitboard/machine/entropic_converter
 	name = "Entropic Converter"

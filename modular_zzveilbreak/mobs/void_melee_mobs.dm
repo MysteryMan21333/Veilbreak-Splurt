@@ -9,6 +9,15 @@
 		BB_AGGRO_RANGE = 10
 	)
 
+/datum/armor/voidling
+	melee = 10
+
+/datum/armor/voidbug
+	melee = 30
+	laser = -10
+	bio = 50
+	fire = -50
+
 /mob/living/basic/void_creature/voidling
 	name = "Voidling"
 	desc = "You struggle to comprehend the details of this creature, it keeps shifting and changing constantly."
@@ -22,10 +31,7 @@
 	melee_damage_lower = 8
 	melee_damage_upper = 12
 	speed = 0.8
-	armor = list(
-		BLUNT = 25, PUNCTURE = 0, SLASH = 0, LASER = 0, ENERGY = 0,
-		BOMB = 0, BIO = 0, FIRE = 0, ACID = 0, MAGIC = 0, RADIATION = 0,
-	)
+	armor_type = /datum/armor/voidling
 
 /mob/living/basic/void_creature/voidling/do_void_creature_loot_drop()
 	var/loot_type = pick_loot_from_table(voidling_loot_table)
@@ -50,10 +56,7 @@
 	melee_damage_lower = 5
 	melee_damage_upper = 7
 	speed = 1.3
-	armor = list(
-		BLUNT = 30, PUNCTURE = 30, SLASH = 30, LASER = -10, ENERGY = 0,
-		BOMB = 0, BIO = 50, FIRE = -50, ACID = 0, MAGIC = 30, RADIATION = 80,
-	)
+	armor_type = /datum/armor/voidbug
 	var/block_chance = 40
 	var/last_alert_time = 0
 	var/alert_cooldown = 30 SECONDS
