@@ -26,12 +26,6 @@
 		return FALSE
 	return ..()
 
-/datum/armor/void_healer
-	melee = -20
-	laser = -10
-	bio = 50
-	fire = 30
-
 /mob/living/basic/void_creature/void_healer
 	name = "Void Healer"
 	desc = "A benevolent void entity that mends its allies."
@@ -45,7 +39,10 @@
 	speed = 0.7
 	melee_damage_lower = 0
 	melee_damage_upper = 0
-	armor_type = /datum/armor/void_healer
+	armor = list(
+		BLUNT = -20, PUNCTURE = -20, SLASH = -20, LASER = -10, ENERGY = 0,
+		BOMB = 0, BIO = 50, FIRE = 30, ACID = 0, MAGIC = 30, RADIATION = 80,
+	)
 
 /mob/living/basic/void_creature/void_healer/Initialize(mapload)
 	. = ..()

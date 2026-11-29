@@ -31,7 +31,7 @@
 	dodging = TRUE
 	dodge_prob = 40
 	move_to_delay = 1.1
-	loot = list(/obj/item/voidshard)
+	loot = /obj/item/voidshard
 
 	// List of death messages
 	var/list/death_messages = list(
@@ -67,57 +67,57 @@
 	var/RESONANT_WAVE_CD = 17 SECONDS
 	var/channeling = FALSE  // Flag to prevent actions during channeling
 
-/mob/living/simple_animal/hostile/megafauna/inai/Initialize(mapload)
-	. = ..()
-	astral_step = new(src)
-	resonant_wave = new(src)
-	astral_step.Grant(src)
-	resonant_wave.Grant(src)
+	Initialize()
+		. = ..()
+		astral_step = new(src)
+		resonant_wave = new(src)
+		astral_step.Grant(src)
+		resonant_wave.Grant(src)
 
-	// Set cooldowns after actions are created
-	if(astral_step)
-		astral_step.cooldown_time = ASTRAL_STEP_CD
-	if(resonant_wave)
-		resonant_wave.cooldown_time = RESONANT_WAVE_CD
+		// Set cooldowns after actions are created
+		if(astral_step)
+			astral_step.cooldown_time = ASTRAL_STEP_CD
+		if(resonant_wave)
+			resonant_wave.cooldown_time = RESONANT_WAVE_CD
 
-/mob/living/simple_animal/hostile/megafauna/inai/Destroy()
-	QDEL_NULL(astral_step)
-	QDEL_NULL(resonant_wave)
-	return ..()
+	Destroy()
+		QDEL_NULL(astral_step)
+		QDEL_NULL(resonant_wave)
+		return ..()
 
-/mob/living/simple_animal/hostile/megafauna/inai/OpenFire()
-	if(client)
-		return
+	/mob/living/simple_animal/hostile/megafauna/inai/OpenFire()
+		if(client)
+			return
 
-	if(target && get_dist(src, target) <= 11 && astral_step && astral_step.IsAvailable())
-		astral_step.Activate(target)
-	else if(resonant_wave && resonant_wave.IsAvailable() && !channeling)
-		resonant_wave.Activate()
-
-// Life regeneration: 1 HP per tick when below max health and not dead
-/mob/living/simple_animal/hostile/megafauna/inai/Life(seconds_per_tick = SSMOBS_DT, times_fired)
-	. = ..()
-	if(stat == DEAD || QDELETED(src) || channeling)
-		return
-
-	if(health < maxHealth)
-		adjust_brute_loss(-1)
-	// Spell casting logic
-	if(target && prob(20))  // 20% chance per tick to attempt casting
-		if(prob(50) && get_dist(src, target) <= 11 && astral_step && astral_step.IsAvailable())
+		if(target && get_dist(src, target) <= 11 && astral_step && astral_step.IsAvailable())
 			astral_step.Activate(target)
 		else if(resonant_wave && resonant_wave.IsAvailable() && !channeling)
 			resonant_wave.Activate()
 
-/mob/living/simple_animal/hostile/megafauna/inai/death(gibbed)
-	// Spawn loot before deletion
-	var/dropped_loot = pick_loot_from_table(inai_drops)
-	if(dropped_loot)
-		new dropped_loot(loc)
-	var/msg = pick(death_messages)
-	visible_message("<span style='color:#8a2be2; font-style:italic; '>[msg]</span>")
-	veilbreak_void_creature_scaling_on_void_boss_death()
-	return ..(gibbed)
+	// Life regeneration: 1 HP per tick when below max health and not dead
+	/mob/living/simple_animal/hostile/megafauna/inai/Life()
+		. = ..()
+		if(channeling)
+			return
+
+		if(stat != DEAD && health < maxHealth)
+			adjust_brute_loss(-1)
+		// Spell casting logic
+		if(stat != DEAD && target && prob(20))  // 20% chance per tick to attempt casting
+			if(prob(50) && get_dist(src, target) <= 11 && astral_step && astral_step.IsAvailable())
+				astral_step.Activate(target)
+			else if(resonant_wave && resonant_wave.IsAvailable() && !channeling)
+				resonant_wave.Activate()
+
+	death(message)
+		// Spawn loot before deletion
+		var/loot = pick_loot_from_table(inai_drops)
+		if(loot)
+			new loot(loc)
+		var/msg = pick(death_messages)
+		visible_message("<span style='color:#8a2be2; font-style:italic; '>[msg]</span>")
+		veilbreak_void_creature_scaling_on_void_boss_death()
+		..()
 
 // Astral Step ability
 /datum/action/cooldown/mob_cooldown/astral_step
@@ -138,12 +138,11 @@
 	var/turf/behind_turf = get_step(target_turf, dir_from_inai)
 	var/turf/start_turf
 	var/step_dir
-	var/list/path
 	if(behind_turf && !behind_turf.density)
 		start_turf = get_turf(inai)
 		// Create visual effects
 		step_dir = get_dir(start_turf, behind_turf)
-		path = get_line(start_turf, behind_turf)
+		var/list/path = get_line(start_turf, behind_turf)
 		for(var/i in 1 to length(path))
 			var/turf/T = path[i]
 			var/obj/effect/temp_visual/astral_step/effect
@@ -156,8 +155,9 @@
 			effect.dir = step_dir
 		inai.forceMove(behind_turf)
 	// Mark effect on affected tiles
-	if(length(path))
-		for(var/turf/T in path)
+	if(start_turf && behind_turf)
+		var/list/affected_turfs = get_line(start_turf, behind_turf)
+		for(var/turf/T in affected_turfs)
 			for(var/mob/living/L in T)
 				if(L != inai && !(FACTION_VOID in L.faction))  // Exclude Inai and void faction mobs from the mark
 					L.apply_status_effect(/datum/status_effect/astral_mark)
@@ -187,21 +187,15 @@
 	var/elapsed = 0
 	while(elapsed < channel_time)
 		if(!do_after(inai, wave_interval, progress = TRUE))
-			if(!QDELETED(inai))
-				inai.visible_message(span_warning("[inai]'s channeling is interrupted!"))
-				inai.channeling = FALSE  // Reset flag on interrupt
+			inai.visible_message(span_warning("[inai]'s channeling is interrupted!"))
+			inai.channeling = FALSE  // Reset flag on interrupt
 			return
-		if(QDELETED(inai) || inai.stat == DEAD)
-			return
-		// Release 4-6 waves
+		// Release 2-5 waves
 		var/num_waves = rand(4, 6)
-		var/turf/origin_turf = get_turf(inai)
 		for(var/w in 1 to num_waves)
 			var/dir = pick(GLOB.alldirs)
-			INVOKE_ASYNC(GLOBAL_PROC, GLOBAL_PROC_REF(inai_fire_wave), origin_turf, dir)
+			INVOKE_ASYNC(src, PROC_REF(fire_wave), inai, dir)
 		elapsed += wave_interval
-	if(QDELETED(inai))
-		return
 	// After channeling
 	inai.visible_message(span_danger("[inai] finishes channeling the resonant wave!"))
 	var/msg = pick(inai.pulse_messages)
@@ -209,9 +203,8 @@
 	inai.channeling = FALSE  // Reset flag
 	StartCooldown()
 
-/proc/inai_fire_wave(turf/start_turf, dir)
-	if(!start_turf)
-		return
+/datum/action/cooldown/mob_cooldown/inai_wave/proc/fire_wave(mob/living/simple_animal/hostile/megafauna/inai/inai, dir)
+	var/turf/start_turf = get_turf(inai)
 	for(var/i in 1 to 15)
 		var/turf/current_turf = get_step(start_turf, dir)
 		if(!current_turf || current_turf.density)
@@ -226,7 +219,7 @@
 				victim.apply_damage(damage, damage_type)
 
 		start_turf = current_turf
-		sleep(0.8 SECONDS)
+		sleep(0.8 SECONDS)  // Human-like speed: ~0.4 seconds per tile
 
 // Temporary visual effect for the wave
 /obj/effect/temp_visual/resonant_wave
@@ -253,28 +246,26 @@
 	status_type = STATUS_EFFECT_UNIQUE
 	alert_type = null
 	duration = 1 SECONDS
-	tick_interval = STATUS_EFFECT_NO_TICK
 
 /datum/status_effect/astral_mark/on_apply()
 	. = ..()
 	if(!isliving(owner))
 		return FALSE
-	owner.add_movespeed_modifier(/datum/movespeed_modifier/astral_mark)
-	return TRUE
+	var/mob/living/L = owner
+	L.add_movespeed_modifier(/datum/movespeed_modifier/astral_mark)
+	addtimer(CALLBACK(src, PROC_REF(explode)), 1 SECONDS)
 
-/datum/status_effect/astral_mark/on_remove()
-	if(!owner)
+/datum/status_effect/astral_mark/proc/explode()
+	var/mob/living/L = owner
+	if(!L)
 		return
-	owner.remove_movespeed_modifier(/datum/movespeed_modifier/astral_mark)
-	if(QDELETED(owner))
-		return
+	L.remove_movespeed_modifier(/datum/movespeed_modifier/astral_mark)
 	var/damage = 20
 	var/damage_type = pick(BRUTE, BURN, TOX, OXY)
-	owner.apply_damage(damage, damage_type)
-	var/turf/owner_turf = get_turf(owner)
-	if(owner_turf)
-		var/obj/effect/temp_visual/astral_explosion/explosion = new(owner_turf)
-		explosion.dir = pick(GLOB.alldirs)
+	L.apply_damage(damage, damage_type)
+	var/obj/effect/temp_visual/astral_explosion/explosion = new(get_turf(L))
+	explosion.dir = pick(GLOB.alldirs)
+	qdel(src)
 
 /datum/movespeed_modifier/astral_mark
 	multiplicative_slowdown = 2  // Slow down by factor of 2 (speed halved)

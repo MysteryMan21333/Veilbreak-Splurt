@@ -44,14 +44,15 @@
 
 /obj/machinery/void_miner/update_overlays()
 	. = ..()
+	cut_overlays()
 	if(panel_open)
-		. += "stacker-off"
+		add_overlay("stacker-off")
 	if(machine_stat & (NOPOWER|BROKEN))
 		return
 	if(!materials?.mat_container)
-		. += "stacker-off"
+		add_overlay("stacker-off")
 		return
-	. += "stacker"
+	add_overlay("stacker")
 
 /obj/machinery/void_miner/examine(mob/user)
 	. = ..()
@@ -68,6 +69,7 @@
 /obj/machinery/void_miner/proc/check_factors()
 	if(!COOLDOWN_FINISHED(src, process_cooldown))
 		return FALSE
+	COOLDOWN_START(src, process_cooldown, processing_speed)
 	if(machine_stat & (NOPOWER|BROKEN))
 		return FALSE
 	if(!anchored || panel_open)
@@ -79,7 +81,6 @@
 		return FALSE
 	if(!is_dominant_void_miner_on_z())
 		return FALSE
-	COOLDOWN_START(src, process_cooldown, processing_speed)
 	return TRUE
 
 /obj/machinery/void_miner/proc/spawn_mats()
@@ -110,7 +111,6 @@
 /obj/machinery/void_miner/process()
 	if(!check_factors())
 		return
-	use_energy(active_power_usage)
 	spawn_mats()
 	playsound(src, 'sound/machines/ping.ogg', 50, FALSE, SILENCED_SOUND_EXTRARANGE, ignore_walls = FALSE)
 	update_appearance()

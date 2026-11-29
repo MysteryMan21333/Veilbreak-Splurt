@@ -12,11 +12,6 @@
 	var/is_infusing = FALSE
 	var/infusion_start_time = 0
 	var/infusion_duration = 5 SECONDS
-	var/list/cached_item_icons
-
-/obj/machinery/void_infuser/Destroy()
-	cached_item_icons = null
-	return ..()
 
 /obj/machinery/void_infuser/update_icon_state()
 	. = ..()
@@ -75,15 +70,9 @@
 	for(var/obj/item/I in contents)
 		if(I == circuit || (component_parts && (I in component_parts))) continue
 		var/list/item_data = list()
-		var/item_ref = REF(I)
-		var/cache_key = "[item_ref]:[I.icon]:[I.icon_state]"
-		var/cached_b64 = cached_item_icons?[cache_key]
-		if(!cached_b64)
-			cached_b64 = icon2base64(getFlatIcon(image(icon = I.icon, icon_state = I.icon_state), no_anim = TRUE))
-			LAZYSET(cached_item_icons, cache_key, cached_b64)
 		item_data["name"] = I.name
-		item_data["ref"] = item_ref
-		item_data["icon"] = cached_b64
+		item_data["ref"] = REF(I)
+		item_data["icon"] = icon2base64(getFlatIcon(image(icon = I.icon, icon_state = I.icon_state), no_anim = TRUE))
 		item_data["is_shard"] = istype(I, /obj/item/voidshard)
 
 		if(istype(I, /obj/item/voidshard))
@@ -127,7 +116,6 @@
 			var/obj/item/target = locate(params["ref"]) in contents
 			if(!target || target == circuit || (component_parts && (target in component_parts)))
 				return TRUE
-			cached_item_icons = null
 			target.forceMove(drop_location())
 			to_chat(user, "<span class='notice'>You eject \the [target] from \the [src].</span>")
 			return TRUE
@@ -160,14 +148,9 @@
 	use_power = ACTIVE_POWER_USE
 	for(var/i in 1 to loops)
 		sleep(0.5 SECONDS)
-		if(QDELETED(src))
-			return
 		if(!(shard in contents) || !(target_item in contents) || (machine_stat & (NOPOWER|BROKEN)))
 			break
 		SStgui.update_uis(src)
-
-	if(QDELETED(src))
-		return
 
 	use_power = IDLE_POWER_USE
 
@@ -178,15 +161,10 @@
 		SStgui.update_uis(src)
 		return
 
-	var/static/list/cached_recipes
-	if(!cached_recipes)
-		cached_recipes = list()
-		for(var/T in subtypesof(/datum/void_infusion_recipe))
-			cached_recipes += new T()
-
 	var/success = FALSE
 	var/datum/void_infusion_recipe/recipe
-	for(var/datum/void_infusion_recipe/R as anything in cached_recipes)
+	for(var/T in subtypesof(/datum/void_infusion_recipe))
+		var/datum/void_infusion_recipe/R = new T()
 		if(R.matches(target_item))
 			recipe = R
 			break
@@ -197,13 +175,11 @@
 			playsound(loc, 'modular_zzveilbreak/sound/effects/shard-infusion.mp3', 50, 1)
 			qdel(shard)
 
-	if(user)
-		if(success)
-			to_chat(user, "<span class='notice'>\The [src] dings successfully! The infusion is complete.</span>")
-		else
-			to_chat(user, "<span class='warning'>\The [src] buzzes angrily. The infusion failed. \The [target_item] might not be compatible or is already infused.</span>")
+	if(success)
+		to_chat(user, "<span class='notice'>\The [src] dings successfully! The infusion is complete.</span>")
+	else
+		to_chat(user, "<span class='warning'>\The [src] buzzes angrily. The infusion failed. \The [target_item] might not be compatible or is already infused.</span>")
 
-	cached_item_icons = null
 	for(var/obj/item/I in contents)
 		if(I == circuit || (component_parts && (I in component_parts))) continue
 		I.forceMove(drop_location())

@@ -210,16 +210,16 @@
 			var/new_artist = params["value"]
 			if(!istext(new_artist))
 				new_artist = ""
-			var/limit = min(51, length_char(new_artist) + 1)
-			ui_data.artist_name = copytext_char(new_artist, 1, limit)
+			var/limit = min(51, length(new_artist) + 1)
+			ui_data.artist_name = copytext(new_artist, 1, limit)
 			. = TRUE
 
 		if("set_design")
 			var/new_design = params["value"]
 			if(!istext(new_design))
 				new_design = ""
-			var/limit = min(257, length_char(new_design) + 1)
-			ui_data.tattoo_design = copytext_char(new_design, 1, limit)
+			var/limit = min(257, length(new_design) + 1)
+			ui_data.tattoo_design = copytext(new_design, 1, limit)
 			. = TRUE
 
 		if("set_font")
@@ -271,24 +271,10 @@
 			if(!istext(remove_zone) || !remove_zone)
 				remove_zone = ui_data.zone
 
-			if(current_target && !QDELETED(current_target) && remove_zone)
-				if(!user.Adjacent(current_target))
-					to_chat(user, span_warning("You need to stand next to [current_target] to remove a tattoo!"))
-					return
-				if(current_target.client && !current_target.client.prefs?.read_preference(/datum/preference/toggle/erp/allow_bodywriting))
-					to_chat(user, span_warning("[current_target] doesn't allow body modifications!"))
-					return
-				if(!get_custom_tattoo_location_accessible(current_target, remove_zone))
-					to_chat(user, span_warning("That body part is covered!"))
-					return
+			if(current_target && remove_zone)
 				var/list/tattoos = current_target.get_custom_tattoos(remove_zone)
 				if(index > 0 && index <= length(tattoos))
 					var/datum/custom_tattoo/tattoo = tattoos[index]
-					to_chat(user, span_notice("You begin removing the tattoo..."))
-					if(!do_after(user, CUSTOM_TATTOO_APPLICATION_TIME, target = current_target))
-						return
-					if(QDELETED(current_target) || QDELETED(tattoo))
-						return
 					if(current_target.remove_custom_tattoo(tattoo))
 						to_chat(user, span_green("Tattoo removed!"))
 						. = TRUE

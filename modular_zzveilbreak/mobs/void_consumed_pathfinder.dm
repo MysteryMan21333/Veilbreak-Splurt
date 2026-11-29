@@ -12,12 +12,6 @@
 		BB_RANGED_SKIRMISH_MAX_DISTANCE = 7
 	)
 
-/datum/armor/consumed_pathfinder
-	melee = -20
-	laser = -10
-	bio = 50
-	fire = 30
-
 /mob/living/basic/void_creature/consumed_pathfinder
 	name = "Consumed Pathfinder"
 	desc = "A pathfinder just like you, consumed by the void. It moves with unnatural purpose."
@@ -31,7 +25,10 @@
 	faction = list(FACTION_VOID)
 	melee_damage_lower = 0
 	melee_damage_upper = 0
-	armor_type = /datum/armor/consumed_pathfinder
+	armor = list(
+		BLUNT = -20, PUNCTURE = -20, SLASH = -20, LASER = -10, ENERGY = 0,
+		BOMB = 0, BIO = 50, FIRE = 30, ACID = 0, MAGIC = 30, RADIATION = 80,
+	)
 
 /mob/living/basic/void_creature/consumed_pathfinder/Initialize(mapload)
 	. = ..()

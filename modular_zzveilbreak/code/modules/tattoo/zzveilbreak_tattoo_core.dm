@@ -31,15 +31,16 @@
 		if(!is_custom_tattoo_visible(viewer, victim))
 			return ""
 
-		var/display_design = parse_text_emojis(design)
-		var/display_artist = sanitize_text(artist)
+		var/display_design = design
+		var/display_artist = artist
 
-		// Apply flair formatting with safe spans, otherwise sanitize raw design text
+		// Apply text emoji parsing
+		display_design = parse_text_emojis(display_design)
+
+		// Apply flair formatting with safe spans
 		if(flair && GLOB.custom_tattoo_flairs[flair])
 			var/flair_type = GLOB.custom_tattoo_flairs[flair]
 			display_design = apply_safe_span(display_design, flair_type)
-		else
-			display_design = sanitize_text(display_design)
 
 		var/body_part_description = get_custom_tattoo_body_part_description(body_part)
 		var/text = "- [body_part_description]: \"[display_design]\" (by [display_artist])"
@@ -57,6 +58,8 @@
 			return FALSE
 		if(!ishuman(victim) || isobserver(viewer))
 			return TRUE
+		if(victim == viewer)
+			return get_custom_tattoo_location_accessible(victim, body_part)
 		return get_custom_tattoo_location_accessible(victim, body_part)
 
 	Destroy()

@@ -8,37 +8,19 @@
 /// Current effective map mode. Resolved lazily from the persisted override file, then config.
 var/global/veilbreak_map_mode = null
 
-/// Cached persisted override string (or FALSE if checked and absent, null if not yet checked).
-var/global/veilbreak_persisted_override_cache = null
-
 /// Persisted statistics: { "history": [...], "wins": { "STANDARD": {...}, "BROAD": {...} } }
 var/global/list/veilbreak_map_mode_stats = null
-
-/// Cached serialized exports for TGUI stats panel.
-var/global/veilbreak_cached_json_export = null
-var/global/veilbreak_cached_csv_export = null
-
-/// Suppresses disk writes during unit tests so test runs do not overwrite live stats.
-var/global/veilbreak_suppress_stats_disk_write = FALSE
-
-/// Returns the persisted override string from disk (cached after first check), or null if none.
-/proc/veilbreak_get_persisted_override()
-	if(isnull(veilbreak_persisted_override_cache))
-		if(fexists(VEILBREAK_MAP_MODE_FILE))
-			veilbreak_persisted_override_cache = trim(file2text(VEILBREAK_MAP_MODE_FILE))
-		else
-			veilbreak_persisted_override_cache = FALSE
-	return veilbreak_persisted_override_cache ? veilbreak_persisted_override_cache : null
 
 /// Returns the current effective map mode (MAP_MODE_STANDARD or MAP_MODE_BROAD).
 /proc/veilbreak_get_map_mode()
 	if(!isnull(veilbreak_map_mode))
 		return veilbreak_map_mode
 
-	var/overridden = veilbreak_get_persisted_override()
-	if(overridden == MAP_MODE_STANDARD || overridden == MAP_MODE_BROAD)
-		veilbreak_map_mode = overridden
-		return veilbreak_map_mode
+	if(fexists(VEILBREAK_MAP_MODE_FILE))
+		var/overridden = trim(file2text(VEILBREAK_MAP_MODE_FILE))
+		if(overridden == MAP_MODE_STANDARD || overridden == MAP_MODE_BROAD)
+			veilbreak_map_mode = overridden
+			return veilbreak_map_mode
 
 	var/config_mode = MAP_MODE_STANDARD
 	if(config)
@@ -69,9 +51,7 @@ var/global/veilbreak_suppress_stats_disk_write = FALSE
 
 /// Writes the map mode statistics to disk.
 /proc/veilbreak_save_map_mode_stats()
-	veilbreak_cached_json_export = null
-	veilbreak_cached_csv_export = null
-	if(isnull(veilbreak_map_mode_stats) || veilbreak_suppress_stats_disk_write)
+	if(isnull(veilbreak_map_mode_stats))
 		return
 	rustg_file_write(json_encode(veilbreak_map_mode_stats), VEILBREAK_MAP_MODE_STATS_FILE)
 
@@ -160,7 +140,6 @@ var/global/veilbreak_suppress_stats_disk_write = FALSE
 		return FALSE
 
 	veilbreak_map_mode = normalized
-	veilbreak_persisted_override_cache = normalized
 	rustg_file_write(normalized, VEILBREAK_MAP_MODE_FILE)
 
 	var/list/history = veilbreak_get_map_mode_history()
@@ -187,7 +166,7 @@ var/global/veilbreak_suppress_stats_disk_write = FALSE
 /proc/veilbreak_build_map_mode_stats_data()
 	var/list/data = list()
 	data["mode"] = veilbreak_get_map_mode()
-	data["persisted_override"] = veilbreak_get_persisted_override()
+	data["persisted_override"] = fexists(VEILBREAK_MAP_MODE_FILE) ? trim(file2text(VEILBREAK_MAP_MODE_FILE)) : null
 	data["config_default"] = config ? CONFIG_GET(string/veilbreak_map_mode) : MAP_MODE_STANDARD
 	data["allowed_maps"] = veilbreak_allowed_map_names()
 
@@ -211,12 +190,8 @@ var/global/veilbreak_suppress_stats_disk_write = FALSE
 	data["maps"] = maps
 	data["wins"] = veilbreak_get_map_mode_wins()
 	data["history"] = veilbreak_get_map_mode_history()
-	if(isnull(veilbreak_cached_json_export))
-		veilbreak_cached_json_export = json_encode(veilbreak_load_map_mode_stats())
-	if(isnull(veilbreak_cached_csv_export))
-		veilbreak_cached_csv_export = veilbreak_build_csv_export()
-	data["json_export"] = veilbreak_cached_json_export
-	data["csv_export"] = veilbreak_cached_csv_export
+	data["json_export"] = json_encode(veilbreak_load_map_mode_stats())
+	data["csv_export"] = veilbreak_build_csv_export()
 	return data
 
 /// Builds a CSV export of the per-mode win statistics.

@@ -10,7 +10,7 @@
 	request.prepare(RUSTG_HTTP_METHOD_GET, url, "", "")
 	request.begin_async()
 	var/id_str = "[request_id]"
-	active_requests[id_str] = WEAKREF(destination)
+	active_requests[id_str] = destination
 	active_requests["[id_str]_req"] = request
 	active_requests["[id_str]_time"] = world.time
 	active_requests["[id_str]_seed"] = seed
@@ -18,8 +18,7 @@
 
 /datum/http_dungeon_generator/proc/check_request(request_id)
 	var/id_str = "[request_id]"
-	var/datum/weakref/dest_ref = active_requests[id_str]
-	var/datum/portal_destination/veilbreak/destination = dest_ref?.resolve()
+	var/datum/portal_destination/veilbreak/destination = active_requests[id_str]
 	var/datum/http_request/request = active_requests["[id_str]_req"]
 	if(!istype(destination) || QDELETED(destination) || !request)
 		cleanup_request(id_str)

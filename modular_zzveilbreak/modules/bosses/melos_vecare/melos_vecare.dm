@@ -35,21 +35,18 @@
 		"The void will cast me out, forevermore.",
 		"I will find my lover, not even death will stop me.")
 
-	death(gibbed)
-		var/dropped_loot = pick_loot_from_table(melos_vecare_drops)
-		if(dropped_loot)
-			new dropped_loot(loc)
+	death(message)
+		var/loot = pick_loot_from_table(melos_vecare_drops)
+		if(loot)
+			new loot(loc)
 		new /obj/item/paper/lore/melos_story(loc)
 		var/msg = pick(death_messages)
 		visible_message("<span style='color:#8a2be2; font-style:italic; '>[msg]</span>")
 		veilbreak_void_creature_scaling_on_void_boss_death()
-		return ..(gibbed)
+		..()
 
 
-/mob/living/simple_animal/hostile/megafauna/melos_vecare/Life(seconds_per_tick = SSMOBS_DT, times_fired)
-	. = ..()
-	if(stat == DEAD || QDELETED(src))
-		return
+/mob/living/simple_animal/hostile/megafauna/melos_vecare/Life()
 	if(world.time > ability_cooldown)
 		var/has_target = FALSE
 		for(var/mob/living/L in range(spell_range, src))
@@ -91,24 +88,12 @@
 		if(isopenturf(T))
 			tiles += T
 	var/num_to_mark = round(length(tiles) * 0.4)
-	if(num_to_mark <= 0)
-		return
-	shuffle_inplace(tiles)
-	var/list/marked_turfs = list()
 	for(var/i in 1 to num_to_mark)
-		var/turf/T = tiles[i]
+		var/turf/T = pick(tiles)
+		tiles -= T
 		var/effect_type = pick("water", "void")
-		marked_turfs[T] = effect_type
 		new /obj/effect/temp_visual/melos_mark(T)
-	addtimer(CALLBACK(src, PROC_REF(melos_vecare_apply_effects), marked_turfs), 1 SECONDS)
-
-/mob/living/simple_animal/hostile/megafauna/melos_vecare/proc/melos_vecare_apply_effects(list/marked_turfs)
-	if(QDELETED(src))
-		return
-	for(var/turf/T as anything in marked_turfs)
-		if(!T)
-			continue
-		melos_vecare_apply_effect(T, marked_turfs[T])
+		addtimer(CALLBACK(src, PROC_REF(melos_vecare_apply_effect), T, effect_type), 1 SECONDS)
 
 /mob/living/simple_animal/hostile/megafauna/melos_vecare/proc/melos_vecare_apply_effect(turf/T, effect_type)
 	for(var/mob/living/L in T)
