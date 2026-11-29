@@ -187,6 +187,7 @@
 /obj/item/clothing/sextoy/portal_fleshlight/proc/perform_interaction(mob/living/user, mob/living/target, mob/living/wearer, panty_target, fleshlight_target)
 	// Get the interaction name from the map
 	var/interaction_name = interaction_map[panty_target]?[fleshlight_target]
+	log_game("PORTAL DEBUG: user=[user?.name] target=[target?.name] wearer=[wearer?.name] panty_target=[panty_target] fleshlight_target=[fleshlight_target] interaction=[interaction_name]")
 	if(!interaction_name)
 		to_chat(user, span_warning("You can't use the portal fleshlight like this!"))
 		return
