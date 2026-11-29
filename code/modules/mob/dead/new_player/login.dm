@@ -14,6 +14,16 @@
 		mind.active = TRUE
 		mind.set_current(src)
 
+	// Clean up any stale lobby mobs left behind by a disconnect/reconnect for this key.
+	var/list/stale_lobby_mobs
+	for(var/mob/dead/new_player/other as anything in GLOB.new_player_list)
+		if(other == src || other.client || other.mind?.key != key)
+			continue
+		LAZYADD(stale_lobby_mobs, other)
+	for(var/mob/dead/new_player/other as anything in stale_lobby_mobs)
+		log_game("Cleaned up stale new_player lobby mob for [key] after reconnect.")
+		qdel(other)
+
 	// Check if user should be added to interview queue
 	if (!client.holder && CONFIG_GET(flag/panic_bunker) && CONFIG_GET(flag/panic_bunker_interview) && !(client.ckey in GLOB.interviews.approved_ckeys))
 		var/required_living_minutes = CONFIG_GET(number/panic_bunker_living)

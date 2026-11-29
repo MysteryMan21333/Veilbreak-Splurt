@@ -505,9 +505,20 @@ SUBSYSTEM_DEF(ticker)
 		LAZYADD(round_end_events, cb)
 
 /datum/controller/subsystem/ticker/proc/create_characters()
+	var/list/seen_player_ckeys = list()
+	SSjob.job_debug("CC: new_player_list snapshot:")
+	for(var/mob/dead/new_player/player as anything in GLOB.new_player_list)
+		SSjob.job_debug("CC:   ckey=[player.ckey] ready=[player.ready] client=[player.client ? "yes" : "no"] mind=[player.mind ? "yes" : "no"]")
 	for(var/i in GLOB.new_player_list)
 		var/mob/dead/new_player/player = i
 		if(player.ready == PLAYER_READY_TO_PLAY && player.mind)
+			if(!player.client)
+				player.show_title_screen() //SKYRAT EDIT ADDITION
+				continue
+			if(player.ckey && seen_player_ckeys[player.ckey])
+				stack_trace("create_characters: duplicate new_player for ckey [player.ckey], skipping phantom spawn.")
+				continue
+			seen_player_ckeys[player.ckey] = TRUE
 			GLOB.joined_player_list += player.ckey
 			var/atom/destination = player.mind.assigned_role.get_roundstart_spawn_point()
 			if(!destination) // Failed to fetch a proper roundstart location, won't be going anywhere.
