@@ -1,0 +1,6 @@
+author: "MysteryMan21333"
+delete-after: True
+changes:
+  - bugfix: "Fixed roundstart double-spawns and \"phantom\" job occupations locking roles like Research Director."
+  - bugfix: "Job assignment and character spawning now deduplicate by ckey and skip stale lobby mobs."
+  - bugfix: "Fair single-slot recording no longer runs during the pure job dry-run.)"
