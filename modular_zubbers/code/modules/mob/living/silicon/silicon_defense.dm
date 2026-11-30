@@ -1,4 +1,4 @@
-/mob/living/silicon/grippedby(mob/living/carbon/user, instant = FALSE) //allows PAIs and small mob silicons to be agro grabbed
-	if(mob_size < MOB_SIZE_HUMAN && user.grab_state < GRAB_AGGRESSIVE)
+/mob/living/silicon/grippedby(mob/living/user, instant = FALSE) //allows silicons (including borgs) to be aggro grabbed, but not neck/kill grabbed
+	if(user.grab_state < GRAB_AGGRESSIVE)
 		return ..()
 	return

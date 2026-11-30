@@ -22,6 +22,8 @@
 	var/sleeper_garbage
 	var/sleeper_occupant
 	var/sleeper_enviroment
+	/// Borgs can upgrade a pull into an aggressive grab (for vore and other grab-based interactions).
+	max_grab = GRAB_AGGRESSIVE
 
 /mob/living/silicon/robot/Initialize(mapload)
 	. = ..()
