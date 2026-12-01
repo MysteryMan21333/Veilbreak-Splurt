@@ -156,6 +156,7 @@
 				. += 1
 				product.forceMove(src)
 				load_count--
+				update_static_data = TRUE
 
 	if(update_static_data)
 		update_static_data_for_all_viewers()
@@ -208,6 +209,12 @@
 			else
 				to_chat(user, "verification failed. unlinking process has been cancelled.")
 		return ITEM_INTERACT_FAILURE
+
+	if(isliving(user) && !user.combat_mode && !compartmentLoadAccessCheck(user) && canLoadItem(attack_item, user, send_message = FALSE))
+		balloon_alert(user, "link your ID first!")
+		to_chat(user, span_warning("[src] requires you to link your ID before loading items."))
+		return ITEM_INTERACT_FAILURE
+
 	return ..()
 
 /obj/machinery/vending/custom/descformat(input, mob/living/user)
