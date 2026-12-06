@@ -63,3 +63,9 @@
 /datum/config_entry/flag/vore_no_dead
 
 /datum/config_entry/flag/vore_requires_player
+
+/datum/config_entry/flag/vore_npc_vore
+
+/datum/config_entry/flag/vore_npc_digest
+
+/datum/config_entry/flag/vore_object_vore

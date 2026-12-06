@@ -50,3 +50,12 @@ VORE_NO_DEAD
 
 ## If enabled, mobs with no player cannot be pred or prey
 VORE_REQUIRES_PLAYER
+
+## If enabled, NPCs (simple animals / basic mobs) can participate in vore as prey or preds
+VORE_NPC_VORE
+
+## If enabled, NPCs can be digested/absorbed/drained (negative affects). Requires VORE_NPC_VORE to matter.
+VORE_NPC_DIGEST
+
+## If enabled, literal objects can be swallowed and held in a belly
+VORE_OBJECT_VORE

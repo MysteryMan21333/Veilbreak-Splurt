@@ -113,7 +113,7 @@
 				to_chat(living_parent, span_notice("Prey will now go into [selected_belly]."))
 			. = TRUE
 		if("click_prey")
-			var/mob/prey = locate(params["ref"])
+			var/atom/movable/prey = locate(params["ref"])
 			if(istype(prey))
 				click_prey(prey)
 			. = TRUE
@@ -375,7 +375,7 @@
 	var/mob/living/living_parent = parent
 	living_parent.clear_fullscreen("vore", 1 SECONDS)
 
-/datum/component/vore/proc/click_prey(mob/living/prey)
+/datum/component/vore/proc/click_prey(atom/movable/prey)
 	var/mob/living/living_parent = parent
 
 	if(prey == living_parent)
@@ -386,12 +386,26 @@
 	if(!istype(prey_loc))
 		return
 
-	// We are prey next to them
-	if(prey_loc == living_parent.loc)
+	// We ate an object -> it's sitting in one of our bellies, offer to eject/examine it
+	if(prey_loc.owner == src && !ismob(prey))
+		click_our_object(prey, prey_loc)
+		return
+
+	// We are prey next to them (fellow prey is always a mob)
+	if(prey_loc == living_parent.loc && ismob(prey))
 		click_fellow_prey(prey)
 	// We ate them
 	else if(prey_loc.owner == src)
 		click_our_prey(prey)
+
+/// Handle clicking a swallowed object in our belly. Objects can only be examined or ejected.
+/datum/component/vore/proc/click_our_object(atom/movable/prey, obj/vore_belly/prey_loc)
+	var/mob/living/living_parent = parent
+	var/what_to_do = tgui_alert(living_parent, "What do you want to do to [prey]?", "Object Options", list("Examine", "Eject"))
+	if(what_to_do == "Examine")
+		living_parent.examinate(prey)
+	else if(what_to_do == "Eject")
+		prey_loc.release(prey)
 
 /datum/component/vore/proc/click_fellow_prey(mob/living/prey)
 	var/obj/vore_belly/prey_loc = prey.loc
@@ -486,8 +500,10 @@
 			if(HAS_TRAIT_FROM(prey, TRAIT_RESTRAINED, TRAIT_SOURCE_VORE))
 				to_chat(living_parent, span_warning("You cannot digest absorbed prey."))
 				return
-			if(!REQUIRES_PLAYER && !prey.mind)
-				prey_loc.digestion_death(prey)
+			// Mindless mobs (no player controlling them) can be instantly digested.
+			if(!prey.mind)
+				if(!prey_loc.digestion_death(prey))
+					to_chat(living_parent, span_warning("[prey] can't be digested."))
 				return
 			var/datum/vore_preferences/prey_vore_prefs = prey.get_vore_prefs()
 			if(!prey_vore_prefs)
@@ -510,7 +526,10 @@
 			if(!prey.vore_can_absorb())
 				to_chat(living_parent, "[prey] isn't interested in absorption.")
 				return
-			var/consents = tgui_alert(prey, "[living_parent] wants to instantly absorb you, is this okay?", "Instant Absorb", list("No", "Yes"))
+			// Mindless mobs (no player controlling them) can be absorbed without a consent popup.
+			var/consents = "Yes"
+			if(prey.mind)
+				consents = tgui_alert(prey, "[living_parent] wants to instantly absorb you, is this okay?", "Instant Absorb", list("No", "Yes"))
 			if(consents == "Yes")
 				// Get the nutrition
 				var/nutrition = prey.nutrition - ABSORB_NUTRITION_BARRIER
