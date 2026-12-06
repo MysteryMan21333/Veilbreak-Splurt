@@ -259,7 +259,7 @@
 		"Scapegoat",
 		"Sexy Clown",
 		"Station Fool",
-		"Zeleboba",
+		// "Zeleboba",
 		// "Comedian",
 		// "Jester",
 	)

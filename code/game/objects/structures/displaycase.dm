@@ -661,7 +661,7 @@
 		return ITEM_INTERACT_BLOCKING
 
 	SStgui.update_uis(src)
-	return ITEM_INTERACT_SUCCESS
+	return ..()
 
 /obj/structure/displaycase/forsale/multitool_act(mob/living/user, obj/item/I)
 	. = ..()

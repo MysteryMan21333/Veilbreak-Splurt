@@ -48,3 +48,10 @@
   MysteryMan21333:
   - rscadd: Chem, soda, and booze dispensers can now be hacked via their wiring to
       dispense the secret reagents normally locked behind an emag.
+2026-11-30:
+  MysteryMan21333:
+  - bugfix: Fixed roundstart double-spawns and "phantom" job occupations locking roles
+      like Research Director.
+  - bugfix: Job assignment and character spawning now deduplicate by ckey and skip
+      stale lobby mobs.
+  - bugfix: Fair single-slot recording no longer runs during the pure job dry-run.)

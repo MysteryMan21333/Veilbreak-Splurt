@@ -76,6 +76,8 @@ GLOBAL_VAR_INIT(fair_single_slot_roundend_registered, FALSE)
 /datum/controller/subsystem/job/proc/record_fair_single_slot_assignment(mob/dead/new_player/player, datum/job/job)
 	if(!job.is_fair_single_slot())
 		return
+	if(run_divide_occupation_pure)
+		return
 	GLOB.current_round_fair_single_slot_holders[job.title] = player.ckey
 	register_fair_single_slot_roundend()
 

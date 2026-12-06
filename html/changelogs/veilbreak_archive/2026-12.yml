@@ -1,0 +1,6 @@
+2026-12-01:
+  MysteryMan21333:
+  - bugfix: Vend-a-Trays can be stocked with items again.
+  - qol: Custom vendors now tell you to link your ID before loading items instead
+      of failing silently.
+  - bugfix: Custom vendor UI now refreshes after a canister restock.

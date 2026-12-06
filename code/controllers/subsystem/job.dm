@@ -424,10 +424,23 @@ SUBSYSTEM_DEF(job)
 	run_divide_occupation_pure = pure
 	SEND_SIGNAL(src, COMSIG_OCCUPATIONS_DIVIDED, pure, allow_all)
 
-	//Get the players who are ready
+	job_debug("DO: new_player_list snapshot:")
 	for(var/mob/dead/new_player/player as anything in GLOB.new_player_list)
-		if(player.ready == PLAYER_READY_TO_PLAY && player.check_job_preferences(!pure) && player.mind && is_unassigned_job(player.mind.assigned_role))
-			unassigned += player
+		job_debug("DO:   ckey=[player.ckey] ready=[player.ready] client=[player.client ? "yes" : "no"] mind=[player.mind ? "yes" : "no"]")
+
+	//Get the players who are ready
+	unassigned.Cut()
+	var/list/seen_player_ckeys = list()
+	for(var/mob/dead/new_player/player as anything in GLOB.new_player_list)
+		if(player.ready != PLAYER_READY_TO_PLAY || !player.check_job_preferences(!pure) || !player.mind || !is_unassigned_job(player.mind.assigned_role))
+			continue
+		if(player.ckey && seen_player_ckeys[player.ckey])
+			job_debug("DO: Duplicate ckey detected in new_player_list, skipping: [player.ckey]")
+			stack_trace("divide_occupations: duplicate new_player for ckey [player.ckey]")
+			continue
+		if(player.ckey)
+			seen_player_ckeys[player.ckey] = TRUE
+		unassigned += player
 
 	initial_players_to_assign = length(unassigned)
 
