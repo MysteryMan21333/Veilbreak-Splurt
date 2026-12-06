@@ -303,19 +303,7 @@ var/global/list/veilbreak_map_mode_stats = null
 	to_chat(viewer, span_purple(boxed_message("Map Mode<br><hr>[desc]")))
 
 /mob/dead/new_player/Initialize(mapload)
-	if(client && SSticker.state == GAME_STATE_STARTUP)
-		var/atom/movable/screen/splash/fade_out = new(null, null, client, TRUE)
-		fade_out.fade(TRUE)
-
-	if(length(GLOB.newplayer_start))
-		forceMove(pick(GLOB.newplayer_start))
-	else
-		forceMove(locate(1,1,1))
-
 	. = ..()
-
-	GLOB.new_player_list += src
-	ASSIGN_GAME_VERB(src, /mob/dead/new_player, reset_menu_hud)
 
 	// VEILBREAK ADDITION - Show the current map mode once when loading into the lobby.
 	veilbreak_show_lobby_map_status(src)
