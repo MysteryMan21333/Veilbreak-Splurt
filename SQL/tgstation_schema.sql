@@ -309,7 +309,7 @@ DROP TABLE IF EXISTS `manifest`;
 CREATE TABLE `manifest` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `server_ip` int(10) unsigned NOT NULL,
-  `server_port` smallint(5) NOT NULL,
+  `server_port` smallint(5) unsigned NOT NULL,
   `round_id` int(11) NOT NULL,
   `ckey` varchar(32) NOT NULL,
   `character_name` text NOT NULL,

@@ -247,8 +247,8 @@ var/global/list/veilbreak_map_mode_stats = null
 	votable_map_cache = freshened_valid_maps.Copy()
 	return freshened_valid_maps
 
-/// Override to record map vote wins (per-mode) when a winner is finalized.
-/datum/controller/subsystem/map_vote/finalize_map_vote(datum/vote/map_vote/map_vote)
+/// Override to record map vote wins (per-mode) when a winner is finalized (preserving Ranked Choice Voting).
+/datum/controller/subsystem/map_vote/finalize_map_vote(datum/vote/map_vote/map_vote, winning_option)
 	if(already_voted)
 		message_admins("Attempted to finalize a map vote after a map vote has already been finalized.")
 		return
@@ -267,34 +267,14 @@ var/global/list/veilbreak_map_mode_stats = null
 		send_map_vote_notice("Admin Override is in effect. Map will not be changed.", "Tallies are recorded and saved.")
 		return
 
-	var/winner
-	var/winner_amount = 0
-	for(var/map in map_vote.choices)
-		if(!winner_amount)
-			winner = map
-			winner_amount = map_vote_cache[map]
-			continue
-		if(map_vote_cache[map] <= winner_amount)
-			continue
-		winner = map
-		winner_amount = map_vote_cache[map]
+	if(winning_option)
+		set_next_map(config.maplist[winning_option])
+		veilbreak_record_map_win(winning_option, veilbreak_get_map_mode()) // VEILBREAK ADDITION
+	var/list/vote_results = map_vote.elimination_results
+	var/serialized_vote_results = "[vote_results.Join("\n")]"
+	var/list/vote_result_message = list("Method: Ranked Vote\n\nElimination order:\n[serialized_vote_results]\n\nNext Map: [span_vote_notice(span_bold(winning_option))]")
 
-	ASSERT(winner, "No winner found in map vote.")
-	set_next_map(config.maplist[winner])
-	veilbreak_record_map_win(winner, veilbreak_get_map_mode()) // VEILBREAK ADDITION
-	var/list/messages = list("Map Selected - [span_bold(next_map_config.map_name)]")
-	messages += "Tallies at the time of selection:"
-	messages += tally_printout
-
-	// do not reset tallies if only one map is even possible
-	if(length(map_vote.choices) > 1)
-		map_vote_cache[winner] = CONFIG_GET(number/map_vote_minimum_tallies)
-		write_cache()
-		update_tally_printout()
-	else
-		messages += "Only one map was possible, tallies were not reset."
-
-	send_map_vote_notice(arglist(messages))
+	send_map_vote_notice(arglist(vote_result_message))
 
 /// Shows the current map mode once to a player loading into the lobby.
 /proc/veilbreak_show_lobby_map_status(mob/dead/new_player/viewer)
