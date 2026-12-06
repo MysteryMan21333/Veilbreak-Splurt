@@ -24,10 +24,14 @@ GLOBAL_LIST_INIT(digest_modes, init_digest_modes())
 	gurgle_noises = TRUE
 
 /mob/living/proc/vore_can_negatively_affect()
-	if(REQUIRES_PLAYER)
-		return FALSE
 	if(mind)
-		// they were at some point a player, we don't digest them until they get back
+		// A mob with a mind is (or was) a player, including player-possessed/sentient animals - leave them be.
+		return FALSE
+	if(isanimal_or_basicmob(src))
+		// NPCs are only negatively affected when NPC vore AND NPC digestion are both enabled.
+		return VORE_NPC_VORE && VORE_NPC_DIGEST
+	if(REQUIRES_PLAYER)
+		// Any other clientless mob (e.g. a logged-off player) stays protected.
 		return FALSE
 	// Animal, melt em
 	return TRUE
@@ -91,7 +95,10 @@ GLOBAL_DATUM_INIT(vore_cryopod, /obj/machinery/cryopod/quiet/vore, new /obj/mach
 	living_parent.log_message("digested and qdel'd [key_name(L)].", LOG_ATTACK)
 	L.log_message("was digested and qdel'd by [key_name(living_parent)].", LOG_VICTIM)
 
-	remove_player_from_round_safely(L)
+	if(L.client || L.mind)
+		remove_player_from_round_safely(L)
+	else
+		qdel(L)
 	return TRUE
 
 /datum/digest_mode/digest/handle_belly(obj/vore_belly/vore_belly, seconds_per_tick)

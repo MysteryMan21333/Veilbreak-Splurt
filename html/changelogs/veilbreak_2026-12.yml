@@ -1,6 +1,5 @@
-2026-12-01:
+2026-12-06:
   MysteryMan21333:
-  - bugfix: Vend-a-Trays can be stocked with items again.
-  - qol: Custom vendors now tell you to link your ID before loading items instead
-      of failing silently.
-  - bugfix: Custom vendor UI now refreshes after a canister restock.
+  - rscadd: "Enabled mechanical vore for NPCs. Simple animals and other NPC mobs can now be eaten as prey, used as preds, and digested."
+  - rscadd: "Added object vore: literal items can now be swallowed and held in a belly, then ejected via the belly UI."
+  - config: "Added VORE_NPC_VORE, VORE_NPC_DIGEST and VORE_OBJECT_VORE flags to control NPC/object vore independently."

@@ -370,6 +370,7 @@
 #include "unit_test.dm"
 #include "verify_config_tags.dm"
 #include "verify_emoji_names.dm"
+#include "vore.dm"
 #include "wallmount.dm"
 #include "washing.dm"
 #include "weird_food.dm"

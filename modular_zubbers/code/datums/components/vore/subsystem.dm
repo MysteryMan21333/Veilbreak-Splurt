@@ -3,9 +3,6 @@ PROCESSING_SUBSYSTEM_DEF(vore)
 	name = "Vore Belly Ticker"
 	wait = 2 SECONDS
 	ss_flags = SS_KEEP_TIMING
-	#ifdef VORE_TESTING_ALL_MOBS_ARE_VORE_MOBS
-	init_order = INIT_ORDER_ATOMS + 1
-	#endif
 
 /datum/controller/subsystem/processing/vore/Initialize()
 	RegisterSignal(SSdcs, COMSIG_GLOB_MOB_LOGGED_IN, PROC_REF(on_mob_login))
@@ -16,6 +13,9 @@ PROCESSING_SUBSYSTEM_DEF(vore)
 
 /datum/controller/subsystem/processing/vore/Destroy()
 	UnregisterSignal(SSdcs, list(COMSIG_GLOB_MOB_LOGGED_IN))
+	#ifdef VORE_TESTING_ALL_MOBS_ARE_VORE_MOBS
+	UnregisterSignal(SSdcs, list(COMSIG_GLOB_MOB_CREATED))
+	#endif
 	. = ..()
 
 /datum/controller/subsystem/processing/vore/proc/on_mob_login(datum/source, mob/new_login)

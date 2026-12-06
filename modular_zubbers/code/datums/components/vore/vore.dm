@@ -156,7 +156,7 @@
 /datum/component/vore/proc/count_prey()
 	var/count = 0
 	for(var/obj/vore_belly/B as anything in vore_bellies)
-		// Note: this must be changed if object vore is ever a thing
+		// Contents includes both prey and any swallowed objects
 		count += LAZYLEN(B.contents)
 	return count
 
@@ -223,7 +223,7 @@
 
 	vore_prefs.set_bellies(bellies, slot)
 
-/datum/component/vore/proc/on_voremode_click(mob/living/user, mob/living/clicked_on)
+/datum/component/vore/proc/on_voremode_click(mob/living/user, atom/clicked_on)
 	if(user != parent)
 		return FALSE
 
@@ -236,6 +236,14 @@
 	if(user.click_intercept == vore_mode_action)
 		vore_mode_action.unset_ranged_ability(user)
 		vore_mode_action.build_all_button_icons(UPDATE_BUTTON_BACKGROUND | UPDATE_BUTTON_STATUS)
+
+	// Object vore: click an object to swallow it
+	if(isitem(clicked_on))
+		if(!VORE_OBJECT_VORE)
+			to_chat(user, span_danger("You can't vore objects."))
+			return TRUE
+		vore_object(clicked_on)
+		return TRUE
 
 	if(!check_vore_grab(user))
 		to_chat(user, span_danger("You must have an aggressive grab to do vore."))
@@ -250,6 +258,30 @@
 		feed_other_to_other(clicked_on)
 	return TRUE
 
+/// Give an NPC (simple animal / basic mob) a vore component on demand so it can be prey or pred.
+/// NPCs never log in, so they never receive a component through the normal login path.
+/proc/ensure_npc_vore_component(mob/living/npc)
+	if(!VORE_NPC_VORE || !isanimal_or_basicmob(npc))
+		return
+	if(is_type_in_typecache(npc, GLOB.vore_npc_blacklist))
+		return
+	var/datum/component/vore/vore = npc.GetComponent(/datum/component/vore)
+	if(!vore)
+		npc.AddComponent(/datum/component/vore)
+		vore = npc.GetComponent(/datum/component/vore)
+	apply_npc_vore_belly_theme(npc, vore)
+
+/// Applies any optional theming to an NPC's default belly (see GLOB.npc_vore_belly_themes).
+/proc/apply_npc_vore_belly_theme(mob/living/npc, datum/component/vore/vore)
+	if(!vore?.selected_belly)
+		return
+	var/list/theme = GLOB.npc_vore_belly_themes[npc.type]
+	if(!length(theme))
+		return
+	var/obj/vore_belly/belly = vore.selected_belly
+	if(theme["name"])
+		belly.name = theme["name"]
+
 /// This is so complicated because we have to support three distinct use cases all in one proc:
 /// 1. Pred eating prey, user = pred
 /// 2. Prey feeding themselves to pred, user = prey
@@ -258,6 +290,10 @@
 /proc/check_vore_preferences(mob/living/user, mob/living/pred, mob/living/prey, assume_active_consent = FALSE)
 	if(!istype(pred) || !istype(prey))
 		return FALSE
+	// NPCs (simple animals / basic mobs) never log in, so give them a vore component on demand
+	// so they can participate as prey or preds.
+	ensure_npc_vore_component(pred)
+	ensure_npc_vore_component(prey)
 	var/datum/component/vore/pred_component = pred.GetComponent(/datum/component/vore)
 	if(!pred_component)
 		log_game("[user] tried to feed [prey] to [pred] but pred had vore disabled")
@@ -277,11 +313,11 @@
 	if(MATRYOSHKA_BANNED && prey_component.has_prey())
 		return FALSE
 	if(REQUIRES_PLAYER)
-		if(!pred.client)
+		if(!pred.client && !(VORE_NPC_VORE && isanimal_or_basicmob(pred)))
 			log_game("[user] tried to feed [prey] to [pred] but pred was logged off")
 			to_chat(user, span_danger("[pred] isn't logged on."))
 			return FALSE
-		if(!prey.client)
+		if(!prey.client && !(VORE_NPC_VORE && isanimal_or_basicmob(prey)))
 			log_game("[user] tried to feed [prey] to [pred] but prey was logged off")
 			to_chat(user, span_danger("[prey] isn't logged on."))
 			return FALSE
@@ -367,6 +403,29 @@
 		return FALSE
 	return TRUE
 
+/// Object vore: swallow a literal /obj/item and hold it in the selected belly. Objects are not digested.
+/datum/component/vore/proc/vore_object(atom/movable/prey)
+	var/mob/living/pred = parent
+	if(!check_object_vore(prey))
+		return
+	pred.visible_message(span_danger("[pred] manages to [LOWER_TEXT(selected_belly.insert_verb)] [prey] into their [LOWER_TEXT(selected_belly.name)]!"), pref_to_check = /datum/preference/toggle/erp/vore_enable)
+	complete_vore(prey)
+
+/// Checks whether the parent can swallow a given object.
+/datum/component/vore/proc/check_object_vore(atom/movable/prey)
+	if(!VORE_OBJECT_VORE)
+		return FALSE
+	if(!selected_belly)
+		to_chat(parent, span_danger("You don't have a belly selected."))
+		return FALSE
+	if(is_type_in_list(prey, GLOB.vore_blacklist_types))
+		to_chat(parent, span_danger("You can't vore [prey]."))
+		return FALSE
+	if(count_prey() >= MAX_PREY)
+		to_chat(parent, span_danger("You are too full to eat more."))
+		return FALSE
+	return TRUE
+
 /datum/component/vore/proc/vore_other(mob/living/prey)
 	var/mob/living/pred = parent
 	if(!prey)
@@ -431,8 +490,13 @@
 	feeder.visible_message(span_danger("[feeder] manages to make [pred] [LOWER_TEXT(pred_component.selected_belly.insert_verb)] [prey] into their [LOWER_TEXT(pred_component.selected_belly.name)]!"), pref_to_check = /datum/preference/toggle/erp/vore_enable)
 	pred_component.complete_vore(prey)
 
-/datum/component/vore/proc/complete_vore(mob/living/prey)
+/datum/component/vore/proc/complete_vore(atom/movable/prey)
 	prey.forceMove(selected_belly)
+	// Log the new NPC/object vore cases for moderation (regular player vore isn't logged here to avoid spam)
+	if(isanimal_or_basicmob(prey) || isitem(prey))
+		var/mob/living/pred = parent
+		pred.log_message("vored [key_name(prey)].", LOG_ATTACK)
+		prey.log_message("was vored by [key_name(pred)].", LOG_VICTIM)
 
 
 /************/

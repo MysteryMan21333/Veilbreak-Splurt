@@ -24,6 +24,12 @@
 #define NO_DEAD CONFIG_GET(flag/vore_no_dead)
 /// If true, mobs with no player cannot be pred or prey
 #define REQUIRES_PLAYER CONFIG_GET(flag/vore_requires_player)
+/// If true, NPCs (simple animals / basic mobs) can participate in vore as prey or preds
+#define VORE_NPC_VORE CONFIG_GET(flag/vore_npc_vore)
+/// If true, NPCs can be negatively affected (digested, absorbed, drained, qdel'd) by vore
+#define VORE_NPC_DIGEST CONFIG_GET(flag/vore_npc_digest)
+/// If true, literal objects (/obj/item) can be swallowed and held in a belly
+#define VORE_OBJECT_VORE CONFIG_GET(flag/vore_object_vore)
 /// Makes every mob spawn with a vore component, just for testing
 // #define VORE_TESTING_ALL_MOBS_ARE_VORE_MOBS
 /// Number of rolling backups bellies will keep
@@ -97,7 +103,9 @@
 #ifndef VORE_DEBUG
 GLOBAL_LIST_INIT(vore_allowed_mob_types, typecacheof(list(
 	/mob/living/carbon/human,
-	/mob/living/silicon/robot
+	/mob/living/silicon/robot,
+	/mob/living/basic,
+	/mob/living/simple_animal
 )))
 #else
 // Vore debug mode: all mobs are fair game
@@ -109,6 +117,24 @@ GLOBAL_LIST_INIT(vore_allowed_mob_types, typecacheof(list(
 /// List of types that will be automatically ejected from prey when they enter a belly
 GLOBAL_LIST_INIT(vore_blacklist_types, list(
 	/obj/item/disk/nuclear,
+))
+
+/// NPC (simple animal / basic mob) types that cannot participate in vore, even when VORE_NPC_VORE is on.
+/// Useful for keeping bosses, megafauna and constructs out of the vore system.
+GLOBAL_LIST_INIT(vore_npc_blacklist, typecacheof(list(
+	/mob/living/basic/boss, // megafauna and other bosses
+	/mob/living/basic/construct, // magical constructs
+	/mob/living/basic/shade,
+	/mob/living/basic/tree,
+	/mob/living/basic/blob_minion,
+)))
+
+/// Optional belly theming for NPCs: maps an exact mob type to overrides applied to its default belly.
+/// Only the "name" key is read for now; add more keys (verb, sounds) as desired.
+GLOBAL_LIST_INIT(npc_vore_belly_themes, list(
+	/mob/living/basic/pig = list("name" = "pig stomach"),
+	/mob/living/basic/rabbit = list("name" = "rabbit stomach"),
+	/mob/living/basic/sheep = list("name" = "sheep stomach"),
 ))
 
 // Belly Planet! Used to return always-safe air to prey.
