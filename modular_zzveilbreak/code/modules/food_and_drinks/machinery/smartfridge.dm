@@ -20,3 +20,14 @@
 	power_change()
 	to_chat(user, span_notice("You [anchored ? "secure" : "unsecure"] [src]."))
 	return ITEM_INTERACT_SUCCESS
+
+/obj/machinery/smartfridge/drying/rack/process(seconds_per_tick)
+	. = ..()
+	for(var/obj/item/dried_item in contents)
+		if(dried_item in component_parts)
+			continue
+		if(HAS_TRAIT(dried_item, TRAIT_DRIED))
+			dried_item.forceMove(drop_location())
+	if(!visible_items() && drying)
+		toggle_drying(TRUE)
+	update_appearance()
