@@ -96,7 +96,10 @@ GLOBAL_VAR_INIT(fair_single_slot_roundend_registered, FALSE)
 		return
 	var/loaded = json_decode(text)
 	if(islist(loaded))
-		GLOB.fair_single_slot_last_holders = loaded
+		// VEILBREAK EDIT - Mutate the existing global list instead of reassigning it.
+		// Reassigning a GLOBAL_LIST_EMPTY breaks the shared reference used elsewhere.
+		GLOB.fair_single_slot_last_holders.Cut()
+		GLOB.fair_single_slot_last_holders |= loaded
 
 /proc/save_fair_single_slot_holders()
 	WRITE_FILE(file(FAIR_SINGLE_SLOT_SAVEFILE), json_encode(GLOB.fair_single_slot_last_holders))
