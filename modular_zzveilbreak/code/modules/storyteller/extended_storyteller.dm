@@ -40,26 +40,30 @@
 	storyteller_type = STORYTELLER_TYPE_ALWAYS_AVAILABLE
 
 /datum/controller/subsystem/gamemode
-	voted_storyteller = /datum/storyteller/low
+	// voted_storyteller = /datum/storyteller/low
+	voted_storyteller = /datum/storyteller/medium/opfor
 
-/datum/controller/subsystem/gamemode/storyteller_vote_can_override()
-	return TRUE
+// /datum/controller/subsystem/gamemode/storyteller_vote_can_override()
+// 	return TRUE
 
-/datum/vote/storyteller/create_vote()
-	SSgamemode.voted_storyteller = null
-	default_choices = SSgamemode.storyteller_vote_choices()
-	. = ..()
-	if(length(choices) == 1)
-		var/de_facto_winner = choices[1]
-		SSgamemode.storyteller_vote_result(de_facto_winner)
-		to_chat(world, span_boldannounce("The storyteller vote has been skipped because there is only one storyteller left to vote for. The storyteller has been changed to [de_facto_winner]."))
-		return FALSE
+/datum/vote/storyteller/is_accessible_vote()
+	return FALSE
 
-/datum/vote/storyteller/can_be_initiated(mob/by_who, forced = FALSE)
-	. = ..()
-	if(forced)
-		return VOTE_AVAILABLE
-	if(SSgamemode.storyteller_voted)
-		default_message = "The next Storyteller has already been selected."
-		return "The next Storyteller has already been selected."
-	return VOTE_AVAILABLE
+// /datum/vote/storyteller/create_vote()
+// 	SSgamemode.voted_storyteller = null
+// 	default_choices = SSgamemode.storyteller_vote_choices()
+// 	. = ..()
+// 	if(length(choices) == 1)
+// 		var/de_facto_winner = choices[1]
+// 		SSgamemode.storyteller_vote_result(de_facto_winner)
+// 		to_chat(world, span_boldannounce("The storyteller vote has been skipped because there is only one storyteller left to vote for. The storyteller has been changed to [de_facto_winner]."))
+// 		return FALSE
+
+// /datum/vote/storyteller/can_be_initiated(mob/by_who, forced = FALSE)
+// 	. = ..()
+// 	if(forced)
+// 		return VOTE_AVAILABLE
+// 	if(SSgamemode.storyteller_voted)
+// 		default_message = "The next Storyteller has already been selected."
+// 		return "The next Storyteller has already been selected."
+// 	return VOTE_AVAILABLE

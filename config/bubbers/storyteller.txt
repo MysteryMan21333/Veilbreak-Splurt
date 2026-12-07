@@ -1,5 +1,6 @@
 ## Default Storyteller. Comment out to enable voting.
-DEFAULT_STORYTELLER /datum/storyteller/low
+# DEFAULT_STORYTELLER /datum/storyteller/low
+DEFAULT_STORYTELLER /datum/storyteller/medium/opfor
 
 ## Gamemode configurations
 
