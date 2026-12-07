@@ -13,8 +13,16 @@ GLOBAL_DATUM_INIT(manifest, /datum/manifest, new)
 /datum/manifest/proc/build()
 	// List of mobs we want to mass insert into the manifest table at round start
 	var/list/players_to_log = list()
+	// VEILBREAK EDIT - Track ckeys we've already injected so a duplicated new_player lobby
+	// entry (same ckey) can't mint two crew records for one player.
+	var/list/seen_ckeys = list()
 	for(var/mob/dead/new_player/readied_player as anything in GLOB.new_player_list)
 		if(readied_player.new_character)
+			if(readied_player.ckey && seen_ckeys[readied_player.ckey])
+				stack_trace("manifest build: duplicate new_player for ckey [readied_player.ckey], skipping duplicate record.")
+				continue
+			if(readied_player.ckey)
+				seen_ckeys[readied_player.ckey] = TRUE
 			log_manifest(readied_player.ckey, readied_player.new_character.mind, readied_player.new_character)
 			players_to_log[readied_player.ckey] = readied_player.new_character
 			// if(ishuman(readied_player.new_character)) SPLURT EDIT - Inject works for more than carbon humans now
@@ -32,6 +40,11 @@ GLOBAL_DATUM_INIT(manifest, /datum/manifest, new)
 	manifest_out[DEPARTMENT_UNASSIGNED] = list()
 
 	var/list/departments_by_type = SSjob.joinable_departments_by_type
+	// VEILBREAK EDIT - Track rendered entries per department so a leftover duplicate crew
+	// record (same name/rank/trim) can't be displayed twice within the same department.
+	// Departments are tracked separately, so legitimate multi-department jobs (e.g. the
+	// Head of Personnel in Command and Service) are unaffected.
+	var/list/seen_entries_by_department = list()
 	for(var/datum/record/crew/target as anything in GLOB.manifest.general)
 		var/name = target.name
 		var/rank = target.rank // user-visible job
@@ -39,6 +52,13 @@ GLOBAL_DATUM_INIT(manifest, /datum/manifest, new)
 		var/datum/job/job = SSjob.get_job(trim)
 		if(!job || !(job.job_flags & JOB_CREW_MANIFEST) || !LAZYLEN(job.departments_list)) // In case an unlawful custom rank is added.
 			var/list/misc_list = manifest_out[DEPARTMENT_UNASSIGNED]
+			var/list/misc_seen = seen_entries_by_department[DEPARTMENT_UNASSIGNED]
+			if(!misc_seen)
+				misc_seen = seen_entries_by_department[DEPARTMENT_UNASSIGNED] = list()
+			var/misc_key = "[name]|[rank]|[trim]"
+			if(misc_seen[misc_key])
+				continue
+			misc_seen[misc_key] = TRUE
 			misc_list[++misc_list.len] = list(
 				"name" = name,
 				"rank" = rank,
@@ -59,6 +79,13 @@ GLOBAL_DATUM_INIT(manifest, /datum/manifest, new)
 				"trim" = trim,
 				)
 			var/list/department_list = manifest_out[department.department_name]
+			var/list/department_seen = seen_entries_by_department[department.department_name]
+			if(!department_seen)
+				department_seen = seen_entries_by_department[department.department_name] = list()
+			var/department_key = "[name]|[rank]|[trim]"
+			if(department_seen[department_key])
+				continue
+			department_seen[department_key] = TRUE
 			if(istype(job, department.department_head))
 				department_list.Insert(1, null)
 				department_list[1] = entry
