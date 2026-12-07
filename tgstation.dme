@@ -11666,6 +11666,7 @@
 #include "modular_zzveilbreak\code\modules\dungeons\veilbreak_portal_console.dm"
 #include "modular_zzveilbreak\code\modules\dungeons\veilbreak_portal_object.dm"
 #include "modular_zzveilbreak\code\modules\dungeons\veilbreak_setup_utils.dm"
+#include "modular_zzveilbreak\code\modules\food_and_drinks\machinery\smartfridge.dm"
 #include "modular_zzveilbreak\code\modules\GAGS\greyscale_configs.dm"
 #include "modular_zzveilbreak\code\modules\hallucinations\delirium_pulse.dm"
 #include "modular_zzveilbreak\code\modules\interraction_overrides\veilbreak_overrides.dm"
