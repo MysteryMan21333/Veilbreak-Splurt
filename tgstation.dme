@@ -11627,6 +11627,7 @@
 #include "modular_zzveilbreak\code\game\objects\items\voidring.dm"
 #include "modular_zzveilbreak\code\game\objects\items\voidshard.dm"
 #include "modular_zzveilbreak\code\game\objects\structures\veilbreak_lootbox.dm"
+#include "modular_zzveilbreak\code\game\objects\structures\crates_lockers\closets.dm"
 #include "modular_zzveilbreak\code\game\spells\ignite.dm"
 #include "modular_zzveilbreak\code\game\tiles\void_tile.dm"
 #include "modular_zzveilbreak\code\game\turfs\open_floor_context.dm"
