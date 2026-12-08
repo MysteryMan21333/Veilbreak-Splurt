@@ -1,4 +1,38 @@
-// Apparently featherweight was just for riding, like on back and fireman carry
+/datum/element/mob_holder/micro/Attach(datum/target, worn_state, alt_worn, right_hand, left_hand, inv_slots = NONE, proctype, escape_on_find)
+	. = ..()
+	if(. != ELEMENT_INCOMPATIBLE)
+		RegisterSignal(target, COMSIG_MOVABLE_PRE_IMPACT, PROC_REF(on_pre_impact))
+
+/datum/element/mob_holder/micro/Detach(datum/source, force)
+	UnregisterSignal(source, COMSIG_MOVABLE_PRE_IMPACT)
+	return ..()
+
+/datum/element/mob_holder/micro/proc/on_pre_impact(mob/living/carbon/source, atom/hit_atom, datum/thrownthing/throwingdatum)
+	SIGNAL_HANDLER
+
+	if(!ishuman(hit_atom) || hit_atom == source || source.buckled || istype(source.loc, /obj/item/mob_holder))
+		return
+	var/mob/living/carbon/human/catcher = hit_atom
+	if(!catcher.can_catch_item(try_offhand = TRUE))
+		return
+	if(!HAS_TRAIT(source, TRAIT_CAN_BE_PICKED_UP) && COMPARE_SIZES_WITH_LIMBLOSS(catcher, source) < 2.0)
+		return
+
+	var/obj/item/mob_holder/micro/holder = new(get_turf(source), source, worn_state, alt_worn, right_hand, left_hand, inv_slots)
+	if(!holder)
+		return
+	if(!catcher.put_in_hands(holder))
+		holder.release(display_messages = FALSE)
+		return
+
+	catcher.throw_mode_off(THROW_MODE_TOGGLE)
+	catcher.visible_message(
+		span_warning("[catcher] catches [source] mid-air!"),
+		span_notice("You catch [source] mid-air!"),
+	)
+	to_chat(source, span_notice("[catcher] catches you mid-air!"))
+	return COMPONENT_MOVABLE_IMPACT_NEVERMIND
+
 /datum/element/mob_holder/micro/on_resize(mob/living/micro, new_size, old_size)
 	var/obj/item/mob_holder/holder = micro.loc
 	if(!istype(holder))
@@ -14,7 +48,7 @@
 
 /datum/element/mob_holder/micro/on_examine(mob/living/source, mob/user, list/examine_list)
 	if(ishuman(user) && !istype(source.loc, /obj/item/mob_holder) && (HAS_TRAIT(source, TRAIT_CAN_BE_PICKED_UP) || COMPARE_SIZES_WITH_LIMBLOSS(user, source) >= 2.0))
-		examine_list += span_notice("Looks like [source.p_they(FALSE)] can be picked up using <b>Alt+Click and disarm intent</b>!")
+		examine_list += span_notice("Looks like [source.p_they(FALSE)] can be picked up using <b>Alt+Click and grab intent</b>!")
 
 /datum/element/mob_holder/micro/mob_try_pickup_micro(mob/living/carbon/source, mob/living/carbon/user)
 	if(!ishuman(user) || !user.Adjacent(source) || user.incapacitated)
