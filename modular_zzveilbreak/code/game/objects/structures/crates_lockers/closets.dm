@@ -12,5 +12,5 @@
 /obj/structure/closet/crate/mail
 	packable = FALSE
 
-/obj/structure/closet/proc/get_packed()
+/obj/structure/closet/get_packed()
 	return FALSE
