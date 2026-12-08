@@ -1,5 +1,4 @@
-//Apparently featherweight was just for riding, like on back and fireman carry not like belly harness,
-
+// Apparently featherweight was just for riding, like on back and fireman carry
 /datum/element/mob_holder/micro/on_resize(mob/living/micro, new_size, old_size)
 	var/obj/item/mob_holder/holder = micro.loc
 	if(!istype(holder))
@@ -8,13 +7,13 @@
 	if(!istype(living))
 		holder.release()
 		return
-	if(!HAS_TRAIT(micro, TRAIT_CAN_BE_PICKED_UP) && (COMPARE_SIZES_WITH_LIMBLOSS(living, micro)) < 2.0)
+	if(!HAS_TRAIT(micro, TRAIT_CAN_BE_PICKED_UP) && COMPARE_SIZES_WITH_LIMBLOSS(living, micro) < 2.0)
 		living.visible_message(span_warning("\The [living] drops [micro] as [micro.p_they()] grow\s too big to carry."),
 							span_warning("You drop \The [living] as [living.p_they()] grow\s too big to carry."))
 		holder.release()
 
 /datum/element/mob_holder/micro/on_examine(mob/living/source, mob/user, list/examine_list)
-	if(ishuman(user) && !istype(source.loc, /obj/item/mob_holder) && (HAS_TRAIT(source, TRAIT_CAN_BE_PICKED_UP) || (COMPARE_SIZES_WITH_LIMBLOSS(user, source)) >= 2.0))
+	if(ishuman(user) && !istype(source.loc, /obj/item/mob_holder) && (HAS_TRAIT(source, TRAIT_CAN_BE_PICKED_UP) || COMPARE_SIZES_WITH_LIMBLOSS(user, source) >= 2.0))
 		examine_list += span_notice("Looks like [source.p_they(FALSE)] can be picked up using <b>Alt+Click and disarm intent</b>!")
 
 /datum/element/mob_holder/micro/mob_try_pickup_micro(mob/living/carbon/source, mob/living/carbon/user)
@@ -41,7 +40,7 @@
 	source.visible_message(span_warning("[user] starts picking up [source]."), \
 					span_userdanger("[user] starts picking you up!"))
 	source.balloon_alert(user, "picking up")
-	var/time_required = min(COMPARE_SIZES_WITH_LIMBLOSS(source, user) * 4 SECONDS, 4 SECONDS)
+	var/time_required = HAS_TRAIT(source, TRAIT_CAN_BE_PICKED_UP) ? 2 SECONDS : (COMPARE_SIZES_WITH_LIMBLOSS(source, user) * 4 SECONDS)
 	if(!do_after(user, time_required, source))
 		return FALSE
 
